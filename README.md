@@ -1,9 +1,12 @@
 # FRAME
 
-See the sort.
+**See the sort, not just the result.**
 
-FRAME is a compiler project for a small language that records changes to arrays so you can replay an algorithm one write at a time.
+FRAME is a small compiler project for a language that records writes to observed arrays and replays them one at a time. Each event shows the index, previous value and new value. Insertion Sort and Merge Sort are the first planned demos.
 
-The first milestone is compiling a tiny program to a native executable with Flex, Bison, and LLVM. Insertion Sort and Merge Sort are planned demos for the replay feature.
+**Status: Proposal finalized. Compiler implementation has not started.**
 
-The replay will show the index, previous value, and new value for each array write.
+- [Language proposal](docs/proposal.md): syntax, trace behavior and compiler architecture.
+- [Implementation roadmap](docs/roadmap.md): workday-sized milestones and acceptance checks.
+
+**Next milestone:** Use Flex, Bison and LLVM to compile `print[2 + 3]` to a native executable that prints `5`.
