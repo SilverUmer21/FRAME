@@ -1,0 +1,44 @@
+%option noyywrap nodefault noinput nounput yylineno never-interactive
+
+%{
+#include <charconv>
+#include <cstdint>
+#include <string>
+#include "parser.hpp"
+
+#define YY_DECL frame::Parser::symbol_type yylex()
+
+static frame::Parser::location_type line_location(int line) {
+    frame::Parser::location_type loc;
+    loc.begin.line = loc.end.line = line;
+    return loc;
+}
+%}
+
+%%
+
+[ \t\r\n]+   {}
+"print"       { return frame::Parser::make_PRINT(line_location(yylineno)); }
+"["           { return frame::Parser::make_LBRACKET(line_location(yylineno)); }
+"]"           { return frame::Parser::make_RBRACKET(line_location(yylineno)); }
+"+"           { return frame::Parser::make_PLUS(line_location(yylineno)); }
+[0-9]+        {
+                  std::int64_t value{};
+                  const auto result = std::from_chars(yytext, yytext + yyleng, value);
+                  if (result.ec != std::errc{}) {
+                      throw frame::Parser::syntax_error(line_location(yylineno),
+                          "integer literal is out of range for signed 64-bit");
+                  }
+                  return frame::Parser::make_INTEGER(value, line_location(yylineno));
+              }
+[a-zA-Z_][a-zA-Z_0-9]* {
+                  throw frame::Parser::syntax_error(line_location(yylineno),
+                      "unknown word '" + std::string(yytext, yyleng) + "'");
+              }
+.             {
+                  throw frame::Parser::syntax_error(line_location(yylineno),
+                      "unexpected character");
+              }
+<<EOF>>       { return frame::Parser::make_END(line_location(yylineno)); }
+
+%%
