@@ -5,7 +5,7 @@ CLANG ?= clang
 CXXFLAGS ?= -O2 -g -Wall -Wextra -Wpedantic
 
 .DELETE_ON_ERROR:
-.PHONY: all clean demo
+.PHONY: all clean demo test
 
 all: build/framec
 
@@ -29,6 +29,9 @@ build/hello: build/hello.ll
 
 demo: build/hello
 	./build/hello
+
+test: build/framec
+	CLANG="$(CLANG)" sh tests/smoke.sh
 
 clean:
 	rm -rf build
