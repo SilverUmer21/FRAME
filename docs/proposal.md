@@ -1,6 +1,6 @@
 # FRAME proposal
 
-**Status: Design finalized for the first implementation pass. No compiler is implemented yet.**
+This document describes the planned language. The [README](../README.md) lists the features available in the current compiler.
 
 ## What it does
 
@@ -10,7 +10,7 @@ The point is not unusual syntax or a new sorting algorithm. It is that a program
 
 ## What a program looks like
 
-This is proposed syntax, not runnable code yet. The example shows two writes from an insertion-sort pass:
+This planned example is not supported by the current compiler. The example shows two writes from an insertion-sort pass:
 
 ```text
 observe[data :: [5, 2]]
@@ -41,10 +41,10 @@ The language targets signed integers and integer arrays, variables and assignmen
 
 Flex scans the program; Bison parses it into an abstract syntax tree (AST); semantic checks resolve names and check types before LLVM IR is generated. The first backend target is ahead-of-time (AOT) compilation. The runtime handles printing and, later, trace storage and replay. Instrumentation records successful writes only when observation is enabled for that array.
 
-## What proves it works
+## Validation
 
 1. **Insertion Sort** demonstrates labeled shifts and inserts, including mutation through a function parameter.
-2. **Merge Sort** demonstrates recursive calls, temporary storage and writes back to the observed destination. Use the same input for both demos and compare their write histories, not just whether both return the same sorted array.
-3. For each demo, check the sorted output against a known result and check that replay ends at exactly that result. Include empty, single-element, duplicate, negative, sorted and reverse-sorted inputs in tests. Check bounds failures, aliasing and short-circuit evaluation separately.
+2. **Merge Sort** demonstrates recursive calls, temporary storage and writes back to the observed destination. The two demos use shared fixtures so their write histories can be compared for the same input.
+3. The tests compare sorted output with known results and require replay to end at the same state. Coverage includes empty, single-element, duplicate, negative, sorted and reverse-sorted inputs. Separate tests cover bounds failures, aliasing and short-circuit evaluation.
 
 No GUI, optimizer, JIT or general-purpose debugger is required for this scope. See the [implementation roadmap](roadmap.md) for the order and acceptance checks.

@@ -1,20 +1,15 @@
 # FRAME implementation roadmap
 
-A workday is a focused session, not a calendar promise. Start with one achievable result and stop once its acceptance checks pass. Aim for 2–4 meaningful commits on a workday when the work naturally splits that way. Don’t add filler commits. After a session, report what changed, what passed and what comes next.
+FRAME is a small compiled language designed to record and replay writes to selected arrays. This document describes the planned language in implementation order. The [language proposal](proposal.md) defines the syntax and runtime behavior.
 
-| Workday | Deliverable | Stop when |
+| Milestone | Scope | Completion criteria |
 | --- | --- | --- |
-| 1 · Proposal | Record the language’s purpose, behavior and scope. Link docs from the README. | The proposal distinguishes planned features from shipped code; both sort demos are in scope. No compiler implementation. |
-| 2 · First executable | Set up a reproducible build. Use Flex and Bison to handle `print[2 + 3]`, then emit LLVM IR and build a native executable. | A clean checkout can build and run it to print `5`; malformed syntax fails with a line number. Stop at this tiny slice. |
-| 3 · Language basics | Add variable declarations, assignment, comparisons, branches and loops; introduce integer arrays, indexing, bounds checks and short-circuit conditions. | Small programs exercise both branch outcomes, a terminating loop and array mutation. A false left operand prevents an invalid read on the right of `&&`. Split into two sessions if needed. |
-| 4 · Functions and tracing | Add function calls and returns, array parameters and the observation runtime. Check that the same array remains observed inside a function. | A short program records the expected ordered events and replay reconstructs the final state without mutating or rerunning the array. |
-| 5 · Insertion Sort | Ship the first complete example and its expected output. | The sort and replay agree for the normal case and edge cases, and the labeled trace is easy to follow. |
-| 6 · Merge Sort | Add the recursion and temporary-array support needed by the second example. | Both examples sort the same test inputs correctly, replay ends at the right result and temporary scratch writes are not mistaken for writes to the observed output. Split into more sessions if needed. |
-| 7 · Portfolio release | Add tested build/run instructions, a short demo and a technical write-up. Draft a résumé bullet, LinkedIn post and article from real evidence. | A fresh reader can run both examples and explain what FRAME adds. Public posts remain drafts until approved. |
+| Native compilation | Flex scanner, Bison parser, LLVM IR, and a native executable for integer addition and printing. | A clean build compiles `print[2 + 3]` to a program that prints `5`. Malformed input is rejected with a line number. |
+| Variables and control flow | Local variables, assignments, comparisons, branches, and loops. | Tests cover assignment, both branch outcomes, and a terminating loop. |
+| Arrays | Fixed-length integer arrays, indexing, bounds checks, and short-circuit conditions. | An invalid index produces a runtime diagnostic. A false left operand of `&&` prevents evaluation of the right operand. |
+| Functions | Typed parameters, calls, and returns. Arrays are passed by reference. | A write through an array parameter changes the caller's array. |
+| Observation and replay | An initial snapshot and ordered write records for each observed array. | Replay reproduces the recorded states without rerunning the program or mutating the array. Failed writes are not recorded. |
+| Sorting examples | Insertion Sort, then Merge Sort with recursion and temporary arrays. | Both examples sort the same fixtures correctly. Their replay ends at the sorted state, including for duplicate and negative values. |
+| Release documentation | Build and usage instructions, example output, and an explanation of the compiler and tracing runtime. | A fresh checkout builds successfully and runs both examples with the documented commands. |
 
-## Guardrails
-
-- Land the native executable before building the full grammar or a trace viewer.
-- Every feature should arrive with a small positive example and a relevant failure check. Keep the spec and examples aligned with the implementation.
-- Store one initial snapshot and ordered writes, not a full copy of the array after every write.
-- Keep the first demo readable in a terminal. Decide later whether a graphical viewer adds anything.
+A graphical interface, optimization passes, and JIT compilation are outside the initial scope.
