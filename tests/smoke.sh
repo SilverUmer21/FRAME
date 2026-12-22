@@ -24,6 +24,13 @@ printf 'print[9223372036854775807 + 1]\n' > "$test_dir/wrap.frm"
 printf '%s\n' '-9223372036854775808' > "$test_dir/expected"
 compile_and_run "$test_dir/wrap.frm" "$test_dir/expected"
 
+printf '5\n9\n' > "$test_dir/expected"
+compile_and_run examples/variables.frm "$test_dir/expected"
+
+printf 'slot[x :: 9223372036854775807]\nchange[x :: x + 1]\nprint[x]\n' > "$test_dir/var-wrap.frm"
+printf '%s\n' '-9223372036854775808' > "$test_dir/expected"
+compile_and_run "$test_dir/var-wrap.frm" "$test_dir/expected"
+
 expect_failure() {
     if ./build/framec "$test_dir/$1.frm" --emit-llvm -o "$test_dir/rejected.ll" \
         > "$test_dir/stdout" 2> "$test_dir/stderr"; then
@@ -46,6 +53,15 @@ expect_failure empty 2 'syntax error'
 
 printf 'print[1\n' > "$test_dir/unclosed.frm"
 expect_failure unclosed 2 'syntax error'
+
+printf 'print[1]\nprint[missing]\n' > "$test_dir/undeclared.frm"
+expect_failure undeclared 2 "undeclared variable 'missing'"
+printf 'slot[x :: 1]\nslot[x :: 2]\n' > "$test_dir/duplicate.frm"
+expect_failure duplicate 2 "duplicate variable 'x'"
+printf 'change[x :: 1]\n' > "$test_dir/assignment.frm"
+expect_failure assignment 1 "undeclared variable 'x'"
+printf 'slot[x :: x + 1]\n' > "$test_dir/self.frm"
+expect_failure self 1 "undeclared variable 'x'"
 
 cp examples/hello.frm "$test_dir/same.frm"
 if ./build/framec "$test_dir/same.frm" --emit-llvm -o "$test_dir/same.frm" 2> "$test_dir/stderr"; then
