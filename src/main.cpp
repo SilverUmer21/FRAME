@@ -5,9 +5,11 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 extern FILE* yyin;
 int yylex_destroy();
@@ -45,16 +47,48 @@ define i32 @main() {
 entry:
 )";
     std::size_t next_register = 0;
-    for (const auto& statement : program.statements) {
-        const auto& terms = statement.value.terms;
-        std::string value = std::to_string(terms.front());
-        for (std::size_t i = 1; i < terms.size(); ++i) {
-            const auto sum = "%sum" + std::to_string(next_register++);
-            // Plain LLVM add defines wraparound instead of overflow UB.
-            out << "  " << sum << " = add i64 " << value << ", " << terms[i] << '\n';
-            value = sum;
+    // Straight-line code: each name refers to its latest LLVM value.
+    std::unordered_map<std::string, std::string> names;
+    const auto fail = [](int line, const std::string& message) {
+        throw std::runtime_error(std::to_string(line) + ": " + message);
+    };
+    const auto emit_sum = [&](const frame::Sum& expression, int line) {
+        const auto resolve = [&](const frame::Operand& operand) {
+            if (const auto* number = std::get_if<std::int64_t>(&operand)) {
+                return std::to_string(*number);
+            }
+            const auto& name = std::get<std::string>(operand);
+            const auto it = names.find(name);
+            if (it == names.end()) {
+                fail(line, "undeclared variable '" + name + "'");
+            }
+            return it->second;
+        };
+        std::string value = resolve(expression.terms.front());
+        for (std::size_t i = 1; i < expression.terms.size(); ++i) {
+            const auto operand = resolve(expression.terms[i]);
+            const auto result = "%sum" + std::to_string(next_register++);
+            out << "  " << result << " = add i64 " << value << ", " << operand << '\n';
+            value = result;
         }
-        out << "  call i32 (ptr, ...) @printf(ptr @.fmt, i64 " << value << ")\n";
+        return value;
+    };
+    for (const auto& statement : program.statements) {
+        if (const auto* print = std::get_if<frame::Print>(&statement)) {
+            const auto value = emit_sum(print->value, print->line);
+            out << "  call i32 (ptr, ...) @printf(ptr @.fmt, i64 " << value << ")\n";
+        } else {
+            const auto& store = std::get<frame::Store>(statement);
+            const bool exists = names.count(store.name) != 0;
+            if (store.declaration && exists) {
+                fail(store.line, "duplicate variable '" + store.name + "'");
+            }
+            if (!store.declaration && !exists) {
+                fail(store.line, "undeclared variable '" + store.name + "'");
+            }
+            const auto value = emit_sum(store.value, store.line);
+            names.insert_or_assign(store.name, value);
+        }
     }
     out << "  ret i32 0\n}\n";
 }
@@ -77,12 +111,14 @@ int main(int argc, char* argv[]) {
     }
 
     frame::Program program;
+    std::ostringstream ir;
     try {
         ScannerInput scanner(argv[1]);
         frame::Parser parser(program);
         if (parser.parse() != 0) {
             throw std::runtime_error("parsing failed");
         }
+        emit_llvm(program, ir);
     } catch (const std::exception& error) {
         std::cerr << argv[1] << ':' << error.what() << '\n';
         return 1;
@@ -96,7 +132,7 @@ int main(int argc, char* argv[]) {
 
     std::ofstream output(argv[4]);
     if (output) {
-        emit_llvm(program, output);
+        output << ir.str();
         output.close();
     }
     if (!output) {

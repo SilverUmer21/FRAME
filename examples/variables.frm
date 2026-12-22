@@ -1,0 +1,5 @@
+slot[total :: 2 + 3]
+slot[original :: total]
+change[total :: total + 4]
+print[original]
+print[total]

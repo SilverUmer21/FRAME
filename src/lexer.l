@@ -19,6 +19,9 @@ static frame::Parser::location_type line_location(int line) {
 
 [ \t\r\n]+   {}
 "print"       { return frame::Parser::make_PRINT(line_location(yylineno)); }
+"slot"        { return frame::Parser::make_SLOT(line_location(yylineno)); }
+"change"      { return frame::Parser::make_CHANGE(line_location(yylineno)); }
+"::"          { return frame::Parser::make_SEPARATOR(line_location(yylineno)); }
 "["           { return frame::Parser::make_LBRACKET(line_location(yylineno)); }
 "]"           { return frame::Parser::make_RBRACKET(line_location(yylineno)); }
 "+"           { return frame::Parser::make_PLUS(line_location(yylineno)); }
@@ -32,8 +35,7 @@ static frame::Parser::location_type line_location(int line) {
                   return frame::Parser::make_INTEGER(value, line_location(yylineno));
               }
 [a-zA-Z_][a-zA-Z_0-9]* {
-                  throw frame::Parser::syntax_error(line_location(yylineno),
-                      "unknown word '" + std::string(yytext, yyleng) + "'");
+                  return frame::Parser::make_NAME(std::string(yytext, yyleng), line_location(yylineno));
               }
 .             {
                   throw frame::Parser::syntax_error(line_location(yylineno),

@@ -25,28 +25,42 @@
 
 %token END 0 "end of file"
 %token PRINT "print"
+%token SLOT "slot"
+%token CHANGE "change"
+%token SEPARATOR "::"
+%token <std::string> NAME "name"
 %token LBRACKET "["
 %token RBRACKET "]"
 %token PLUS "+"
 %token <std::int64_t> INTEGER "integer"
-%type <frame::Print> print_statement
+%type <std::variant<frame::Print, frame::Store>> statement
+%type <frame::Operand> operand
 %type <frame::Sum> expression
 %start input
 
 %%
 
 input:
-    print_statement       { program.statements.push_back(std::move($1)); }
-  | input print_statement { program.statements.push_back(std::move($2)); }
+    statement       { program.statements.push_back(std::move($1)); }
+  | input statement { program.statements.push_back(std::move($2)); }
 ;
 
-print_statement:
-    PRINT LBRACKET expression RBRACKET { $$ = frame::Print{std::move($3)}; }
+statement:
+    PRINT LBRACKET expression RBRACKET { $$ = frame::Print{std::move($3), @1.begin.line}; }
+  | SLOT LBRACKET NAME SEPARATOR expression RBRACKET
+      { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, true}; }
+  | CHANGE LBRACKET NAME SEPARATOR expression RBRACKET
+      { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, false}; }
 ;
 
 expression:
-    INTEGER                 { $$.terms.push_back($1); }
-  | expression PLUS INTEGER { $$ = std::move($1); $$.terms.push_back($3); }
+    operand                 { $$.terms.push_back(std::move($1)); }
+  | expression PLUS operand { $$ = std::move($1); $$.terms.push_back(std::move($3)); }
+;
+
+operand:
+    INTEGER { $$ = $1; }
+  | NAME { $$ = std::move($1); }
 ;
 
 %%

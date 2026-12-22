@@ -1,22 +1,33 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <variant>
 #include <vector>
 
 namespace frame {
 
-// The initial expression grammar is a nonempty sum of integer literals.
-// Keep the operands in source order, without a deep tree for long sums.
+using Operand = std::variant<std::int64_t, std::string>;
+
+// Keep operands in source order without a deep tree for long sums.
 struct Sum {
-    std::vector<std::int64_t> terms;
+    std::vector<Operand> terms;
 };
 
 struct Print {
     Sum value;
+    int line;
+};
+
+struct Store {
+    std::string name;
+    Sum value;
+    int line;
+    bool declaration;
 };
 
 struct Program {
-    std::vector<Print> statements;
+    std::vector<std::variant<Print, Store>> statements;
 };
 
 } // namespace frame
