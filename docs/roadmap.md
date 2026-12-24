@@ -6,7 +6,8 @@ FRAME is a small compiled language designed to record and replay writes to selec
 | --- | --- | --- |
 | Native compilation | Flex scanner, Bison parser, LLVM IR, and a native executable for integer addition and printing. | A clean build compiles `print[2 + 3]` to a program that prints `5`. Malformed input is rejected with a line number. |
 | Variables | Integer declarations, reads, and assignments in straight-line code. | Native tests check assignment and saved values; invalid declarations and references fail before IR is written. |
-| Control flow | Comparisons, branches, and loops. | Tests cover both branch outcomes and a terminating loop. |
+| Branches | Signed comparisons and scoped `choose` / `otherwise` blocks. | Tests cover both outcomes, assignment after a join, and block-local names. |
+| Loops | Conditional `cycle` blocks. | Tests cover a terminating loop and a loop whose body never runs. |
 | Arrays | Fixed-length integer arrays, indexing, bounds checks, and short-circuit conditions. | An invalid index produces a runtime diagnostic. A false left operand of `&&` prevents evaluation of the right operand. |
 | Functions | Typed parameters, calls, and returns. Arrays are passed by reference. | A write through an array parameter changes the caller's array. |
 | Observation and replay | An initial snapshot and ordered write records for each observed array. | Replay reproduces the recorded states without rerunning the program or mutating the array. Failed writes are not recorded. |
