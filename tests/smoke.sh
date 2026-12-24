@@ -31,6 +31,30 @@ printf 'slot[x :: 9223372036854775807]\nchange[x :: x + 1]\nprint[x]\n' > "$test
 printf '%s\n' '-9223372036854775808' > "$test_dir/expected"
 compile_and_run "$test_dir/var-wrap.frm" "$test_dir/expected"
 
+cat > "$test_dir/branches.frm" <<'FRAME'
+slot[x :: 2]
+choose[x < 3] { change[x :: x + 5] } otherwise { print[999] }
+choose[x > 9] { print[999] } otherwise { change[x :: x + 1] }
+print[x]
+choose[x <= 8] {
+    slot[x :: x + 1]
+    choose[x == 9] { print[x] }
+}
+print[x]
+choose[x != 8] { print[999] }
+choose[x >= 8] {}
+choose[0 == 1] {} otherwise {}
+slot[wrapped :: 9223372036854775807 + 1]
+choose[wrapped < 0] { print[42] } otherwise { print[999] }
+FRAME
+printf '8\n9\n8\n42\n' > "$test_dir/expected"
+compile_and_run "$test_dir/branches.frm" "$test_dir/expected"
+grep -F 'icmp slt i64' "$test_dir/program.ll" >/dev/null
+grep -F 'br i1' "$test_dir/program.ll" >/dev/null
+
+printf '7\n' > "$test_dir/expected"
+compile_and_run examples/branch.frm "$test_dir/expected"
+
 expect_failure() {
     if ./build/framec "$test_dir/$1.frm" --emit-llvm -o "$test_dir/rejected.ll" \
         > "$test_dir/stdout" 2> "$test_dir/stderr"; then
@@ -62,6 +86,17 @@ printf 'change[x :: 1]\n' > "$test_dir/assignment.frm"
 expect_failure assignment 1 "undeclared variable 'x'"
 printf 'slot[x :: x + 1]\n' > "$test_dir/self.frm"
 expect_failure self 1 "undeclared variable 'x'"
+
+printf 'choose[1 < 2] { slot[hidden :: 1] }\nprint[hidden]\n' > "$test_dir/hidden.frm"
+expect_failure hidden 2 "undeclared variable 'hidden'"
+printf 'choose[1 > 2] {} otherwise { change[missing :: 1] }\n' > "$test_dir/branch-name.frm"
+expect_failure branch-name 1 "undeclared variable 'missing'"
+printf 'choose[1 > 2] { print[unknown] }\n' > "$test_dir/unreachable.frm"
+expect_failure unreachable 1 "undeclared variable 'unknown'"
+printf 'choose[1] {}\n' > "$test_dir/no-relation.frm"
+expect_failure no-relation 1 'syntax error'
+printf 'otherwise {}\n' > "$test_dir/stray-else.frm"
+expect_failure stray-else 1 'syntax error'
 
 cp examples/hello.frm "$test_dir/same.frm"
 if ./build/framec "$test_dir/same.frm" --emit-llvm -o "$test_dir/same.frm" 2> "$test_dir/stderr"; then
