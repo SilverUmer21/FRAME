@@ -33,7 +33,20 @@
 %token RBRACKET "]"
 %token PLUS "+"
 %token <std::int64_t> INTEGER "integer"
-%type <std::variant<frame::Print, frame::Store>> statement
+%token CHOOSE "choose"
+%token OTHERWISE "otherwise"
+%token LBRACE "{"
+%token RBRACE "}"
+%token LT "<"
+%token LE "<="
+%token GT ">"
+%token GE ">="
+%token EQ "=="
+%token NE "!="
+%type <frame::Statement> statement
+%type <frame::Block> block statements optional_else
+%type <frame::Comparison> comparison
+%type <frame::Relation> relation
 %type <frame::Operand> operand
 %type <frame::Sum> expression
 %start input
@@ -51,6 +64,37 @@ statement:
       { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, true}; }
   | CHANGE LBRACKET NAME SEPARATOR expression RBRACKET
       { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, false}; }
+  | CHOOSE LBRACKET comparison RBRACKET block optional_else
+      { $$ = std::make_unique<frame::Branch>(
+          frame::Branch{std::move($3), std::move($5), std::move($6)}); }
+;
+
+block:
+    LBRACE statements RBRACE { $$ = std::move($2); }
+;
+
+statements:
+    %empty { $$ = frame::Block{}; }
+  | statements statement { $$ = std::move($1); $$.push_back(std::move($2)); }
+;
+
+optional_else:
+    %empty { $$ = frame::Block{}; }
+  | OTHERWISE block { $$ = std::move($2); }
+;
+
+comparison:
+    expression relation expression
+      { $$ = frame::Comparison{std::move($1), $2, std::move($3), @2.begin.line}; }
+;
+
+relation:
+    LT { $$ = frame::Relation::less; }
+  | LE { $$ = frame::Relation::less_equal; }
+  | GT { $$ = frame::Relation::greater; }
+  | GE { $$ = frame::Relation::greater_equal; }
+  | EQ { $$ = frame::Relation::equal; }
+  | NE { $$ = frame::Relation::not_equal; }
 ;
 
 expression:

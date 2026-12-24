@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <variant>
 #include <vector>
@@ -26,8 +27,27 @@ struct Store {
     bool declaration;
 };
 
+struct Branch;
+using Statement = std::variant<Print, Store, std::unique_ptr<Branch>>;
+using Block = std::vector<Statement>;
+
+enum class Relation { less, less_equal, greater, greater_equal, equal, not_equal };
+
+struct Comparison {
+    Sum left;
+    Relation relation;
+    Sum right;
+    int line;
+};
+
+struct Branch {
+    Comparison condition;
+    Block then_body;
+    Block else_body;
+};
+
 struct Program {
-    std::vector<std::variant<Print, Store>> statements;
+    Block statements;
 };
 
 } // namespace frame

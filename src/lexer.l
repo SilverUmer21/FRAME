@@ -21,6 +21,16 @@ static frame::Parser::location_type line_location(int line) {
 "print"       { return frame::Parser::make_PRINT(line_location(yylineno)); }
 "slot"        { return frame::Parser::make_SLOT(line_location(yylineno)); }
 "change"      { return frame::Parser::make_CHANGE(line_location(yylineno)); }
+"choose"      { return frame::Parser::make_CHOOSE(line_location(yylineno)); }
+"otherwise"   { return frame::Parser::make_OTHERWISE(line_location(yylineno)); }
+"{"           { return frame::Parser::make_LBRACE(line_location(yylineno)); }
+"}"           { return frame::Parser::make_RBRACE(line_location(yylineno)); }
+"<"           { return frame::Parser::make_LT(line_location(yylineno)); }
+"<="          { return frame::Parser::make_LE(line_location(yylineno)); }
+">"           { return frame::Parser::make_GT(line_location(yylineno)); }
+">="          { return frame::Parser::make_GE(line_location(yylineno)); }
+"=="          { return frame::Parser::make_EQ(line_location(yylineno)); }
+"!="          { return frame::Parser::make_NE(line_location(yylineno)); }
 "::"          { return frame::Parser::make_SEPARATOR(line_location(yylineno)); }
 "["           { return frame::Parser::make_LBRACKET(line_location(yylineno)); }
 "]"           { return frame::Parser::make_RBRACKET(line_location(yylineno)); }
