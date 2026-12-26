@@ -34,6 +34,7 @@
 %token PLUS "+"
 %token <std::int64_t> INTEGER "integer"
 %token CHOOSE "choose"
+%token CYCLE "cycle"
 %token OTHERWISE "otherwise"
 %token LBRACE "{"
 %token RBRACE "}"
@@ -67,6 +68,9 @@ statement:
   | CHOOSE LBRACKET comparison RBRACKET block optional_else
       { $$ = std::make_unique<frame::Branch>(
           frame::Branch{std::move($3), std::move($5), std::move($6)}); }
+  | CYCLE LBRACKET comparison RBRACKET block
+      { $$ = std::make_unique<frame::Cycle>(
+          frame::Cycle{std::move($3), std::move($5)}); }
 ;
 
 block:

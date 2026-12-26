@@ -28,7 +28,8 @@ struct Store {
 };
 
 struct Branch;
-using Statement = std::variant<Print, Store, std::unique_ptr<Branch>>;
+struct Cycle;
+using Statement = std::variant<Print, Store, std::unique_ptr<Branch>, std::unique_ptr<Cycle>>;
 using Block = std::vector<Statement>;
 
 enum class Relation { less, less_equal, greater, greater_equal, equal, not_equal };
@@ -44,6 +45,11 @@ struct Branch {
     Comparison condition;
     Block then_body;
     Block else_body;
+};
+
+struct Cycle {
+    Comparison condition;
+    Block body;
 };
 
 struct Program {

@@ -22,6 +22,7 @@ static frame::Parser::location_type line_location(int line) {
 "slot"        { return frame::Parser::make_SLOT(line_location(yylineno)); }
 "change"      { return frame::Parser::make_CHANGE(line_location(yylineno)); }
 "choose"      { return frame::Parser::make_CHOOSE(line_location(yylineno)); }
+"cycle"       { return frame::Parser::make_CYCLE(line_location(yylineno)); }
 "otherwise"   { return frame::Parser::make_OTHERWISE(line_location(yylineno)); }
 "{"           { return frame::Parser::make_LBRACE(line_location(yylineno)); }
 "}"           { return frame::Parser::make_RBRACE(line_location(yylineno)); }

@@ -60,6 +60,7 @@ private:
     std::vector<Names> scopes_;
     std::size_t register_id_ = 0;
     std::size_t branch_id_ = 0;
+    std::size_t cycle_id_ = 0;
     std::size_t slot_id_ = 0;
 
     [[noreturn]] static void fail(int line, const std::string& message) {
@@ -108,8 +109,10 @@ private:
                 body_ << "  call i32 (ptr, ...) @printf(ptr @.fmt, i64 " << value << ")\n";
             } else if (const auto* store = std::get_if<frame::Store>(&statement)) {
                 emit_store(*store);
+            } else if (const auto* branch = std::get_if<std::unique_ptr<frame::Branch>>(&statement)) {
+                emit_branch(**branch);
             } else {
-                emit_branch(*std::get<std::unique_ptr<frame::Branch>>(statement));
+                emit_cycle(*std::get<std::unique_ptr<frame::Cycle>>(statement));
             }
         }
         scopes_.pop_back();
@@ -146,23 +149,40 @@ private:
         throw std::logic_error("unknown comparison");
     }
 
-    void emit_branch(const frame::Branch& node) {
-        const auto& c = node.condition;
+    std::string compare(const frame::Comparison& c) {
         const auto left = sum(c.left, c.line);
         const auto right = sum(c.right, c.line);
         const auto result = reg("cmp");
+        body_ << "  " << result << " = icmp " << predicate(c.relation)
+              << " i64 " << left << ", " << right << '\n';
+        return result;
+    }
+
+    void emit_branch(const frame::Branch& node) {
+        const auto result = compare(node.condition);
         const auto id = std::to_string(branch_id_++);
         const auto yes = "choose.then." + id;
         const auto no = "choose.else." + id;
         const auto join = "choose.end." + id;
-        body_ << "  " << result << " = icmp " << predicate(c.relation)
-              << " i64 " << left << ", " << right << '\n'
-              << "  br i1 " << result << ", label %" << yes << ", label %" << no << '\n';
+        body_ << "  br i1 " << result << ", label %" << yes << ", label %" << no << '\n';
         body_ << yes << ":\n";
         emit_block(node.then_body);
         body_ << "  br label %" << join << '\n' << no << ":\n";
         emit_block(node.else_body);
         body_ << "  br label %" << join << '\n' << join << ":\n";
+    }
+
+    void emit_cycle(const frame::Cycle& node) {
+        const auto id = std::to_string(cycle_id_++);
+        const auto condition = "cycle.cond." + id;
+        const auto loop = "cycle.body." + id;
+        const auto end = "cycle.end." + id;
+        body_ << "  br label %" << condition << '\n' << condition << ":\n";
+        const auto result = compare(node.condition);
+        body_ << "  br i1 " << result << ", label %" << loop << ", label %" << end << '\n'
+              << loop << ":\n";
+        emit_block(node.body);
+        body_ << "  br label %" << condition << '\n' << end << ":\n";
     }
 };
 
