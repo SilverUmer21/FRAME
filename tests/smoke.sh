@@ -55,6 +55,38 @@ grep -F 'br i1' "$test_dir/program.ll" >/dev/null
 printf '7\n' > "$test_dir/expected"
 compile_and_run examples/branch.frm "$test_dir/expected"
 
+printf '0\n1\n2\n3\n' > "$test_dir/expected"
+compile_and_run examples/cycle.frm "$test_dir/expected"
+grep -E 'br label %cycle\.cond\.' "$test_dir/program.ll" >/dev/null
+
+cat > "$test_dir/cycles.frm" <<'FRAME'
+slot[i :: 0]
+slot[total :: 0]
+cycle[1 == 0] { print[999] }
+cycle[i < 2] {
+    slot[j :: 0]
+    choose[total >= 0] {
+        cycle[j < 2] {
+            slot[i :: i + 10]
+            print[i]
+            change[total :: total + 1]
+            change[j :: j + 1]
+        }
+    }
+    change[i :: i + 1]
+}
+print[i]
+print[total]
+cycle[0 > 1] {}
+slot[wrapped :: 9223372036854775807 + 1]
+cycle[wrapped < 0] {
+    print[42]
+    change[wrapped :: 0]
+}
+FRAME
+printf '10\n10\n11\n11\n2\n4\n42\n' > "$test_dir/expected"
+compile_and_run "$test_dir/cycles.frm" "$test_dir/expected"
+
 expect_failure() {
     if ./build/framec "$test_dir/$1.frm" --emit-llvm -o "$test_dir/rejected.ll" \
         > "$test_dir/stdout" 2> "$test_dir/stderr"; then
@@ -97,6 +129,15 @@ printf 'choose[1] {}\n' > "$test_dir/no-relation.frm"
 expect_failure no-relation 1 'syntax error'
 printf 'otherwise {}\n' > "$test_dir/stray-else.frm"
 expect_failure stray-else 1 'syntax error'
+
+printf 'cycle[0 == 1] { slot[hidden :: 2] }\nprint[hidden]\n' > "$test_dir/cycle-scope.frm"
+expect_failure cycle-scope 2 "undeclared variable 'hidden'"
+printf 'cycle[hidden < 2] { slot[hidden :: 0] }\n' > "$test_dir/cycle-condition.frm"
+expect_failure cycle-condition 1 "undeclared variable 'hidden'"
+printf 'cycle[1 == 0] { change[missing :: 1] }\n' > "$test_dir/cycle-unreachable.frm"
+expect_failure cycle-unreachable 1 "undeclared variable 'missing'"
+printf 'cycle[1] {}\n' > "$test_dir/cycle-syntax.frm"
+expect_failure cycle-syntax 1 'syntax error'
 
 cp examples/hello.frm "$test_dir/same.frm"
 if ./build/framec "$test_dir/same.frm" --emit-llvm -o "$test_dir/same.frm" 2> "$test_dir/stderr"; then
