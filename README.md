@@ -4,11 +4,13 @@ FRAME is a small compiled language for studying how algorithms change arrays. It
 
 ## Current implementation
 
-The compiler supports `print`, 64-bit integer addition, variables, and branches. `slot[name :: expression]` declares a variable; `change[name :: expression]` assigns a new value. Addition wraps at 64 bits.
+The compiler supports `print`, 64-bit integer addition, variables, branches, and conditional loops. `slot[name :: expression]` declares a variable; `change[name :: expression]` assigns a new value. Addition wraps at 64 bits.
 
 `choose[left < right] { ... } otherwise { ... }` runs one branch. The `otherwise` block is optional. Comparisons use signed values and support `<`, `<=`, `>`, `>=`, `==`, and `!=`. A block may declare its own names; they can shadow outer names but are not visible outside the block. Assigning to an outer name updates it after the branch.
 
-Flex scans the source, Bison builds the syntax tree, and FRAME emits LLVM IR. Clang links the IR into a native executable. Loops, arrays, tracing, Insertion Sort, and Merge Sort are not implemented yet.
+`cycle[left < right] { ... }` checks its condition before every iteration. The body may run zero times. Body-local declarations are initialized each time the body runs, and changes to outer variables are visible to the next condition and after the loop.
+
+Flex scans the source, Bison builds the syntax tree, and FRAME emits LLVM IR. Clang links the IR into a native executable. Arrays, tracing, Insertion Sort, and Merge Sort are not implemented yet.
 
 ![FRAME compilation pipeline: Flex tokenizes the print example, Bison builds the syntax tree, FRAME emits LLVM IR, and Clang links the executable that prints 5.](docs/assets/native-demo.svg)
 
@@ -31,7 +33,9 @@ To run [the variables example](examples/variables.frm), substitute `examples/var
 
 The [branch example](examples/branch.frm) runs the `choose` arm and prints `7` after the branches rejoin.
 
-Run `make test` for the compiler smoke tests. These check native execution, reassignment, both branch outcomes, block scope, and source errors such as unknown or duplicate names.
+The [loop example](examples/cycle.frm) prints `0`, `1`, and `2` inside the loop, then prints `3` after the condition becomes false. Run it with the same commands above, substituting `examples/cycle.frm` for `examples/hello.frm`.
+
+Run `make test` for the compiler smoke tests. These check native execution, reassignment, both branch outcomes, loop execution, block scope, and source errors such as unknown or duplicate names.
 
 ## Documentation
 
