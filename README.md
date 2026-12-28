@@ -37,6 +37,18 @@ The [loop example](examples/cycle.frm) prints `0`, `1`, and `2` inside the loop,
 
 Run `make test` for the compiler smoke tests. These check native execution, reassignment, both branch outcomes, loop execution, block scope, and source errors such as unknown or duplicate names.
 
+## Continuous integration
+
+[Native build](https://github.com/SilverUmer21/FRAME/actions/workflows/native.yml) runs on pushes to `main` and pull requests targeting `main`. It installs the compiler toolchain on Ubuntu, builds FRAME from a clean checkout, and runs the demo and smoke tests. It does not deploy anything.
+
+To run the same build and checks locally:
+
+```sh
+make clean
+make -j2
+make demo test
+```
+
 ## Documentation
 
 - [Language proposal](docs/proposal.md): source syntax, array write history, and replay semantics.
