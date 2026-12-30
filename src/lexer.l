@@ -23,6 +23,9 @@ static frame::Parser::location_type line_location(int line) {
 "change"      { return frame::Parser::make_CHANGE(line_location(yylineno)); }
 "choose"      { return frame::Parser::make_CHOOSE(line_location(yylineno)); }
 "cycle"       { return frame::Parser::make_CYCLE(line_location(yylineno)); }
+"at"          { return frame::Parser::make_AT(line_location(yylineno)); }
+"size"        { return frame::Parser::make_SIZE(line_location(yylineno)); }
+","           { return frame::Parser::make_COMMA(line_location(yylineno)); }
 "otherwise"   { return frame::Parser::make_OTHERWISE(line_location(yylineno)); }
 "{"           { return frame::Parser::make_LBRACE(line_location(yylineno)); }
 "}"           { return frame::Parser::make_RBRACE(line_location(yylineno)); }
@@ -36,7 +39,7 @@ static frame::Parser::location_type line_location(int line) {
 "["           { return frame::Parser::make_LBRACKET(line_location(yylineno)); }
 "]"           { return frame::Parser::make_RBRACKET(line_location(yylineno)); }
 "+"           { return frame::Parser::make_PLUS(line_location(yylineno)); }
-[0-9]+        {
+-?[0-9]+      {
                   std::int64_t value{};
                   const auto result = std::from_chars(yytext, yytext + yyleng, value);
                   if (result.ec != std::errc{}) {

@@ -8,7 +8,17 @@
 
 namespace frame {
 
-using Operand = std::variant<std::int64_t, std::string>;
+struct Sum;
+struct Index {
+    std::string name;
+    std::unique_ptr<Sum> offset;
+    int line;
+};
+struct Size {
+    std::string name;
+    int line;
+};
+using Operand = std::variant<std::int64_t, std::string, Index, Size>;
 
 // Keep operands in source order without a deep tree for long sums.
 struct Sum {
@@ -27,9 +37,20 @@ struct Store {
     bool declaration;
 };
 
+struct Array {
+    std::string name;
+    std::vector<Sum> values;
+    int line;
+};
+
+struct ElementStore {
+    Index target;
+    Sum value;
+};
+
 struct Branch;
 struct Cycle;
-using Statement = std::variant<Print, Store, std::unique_ptr<Branch>, std::unique_ptr<Cycle>>;
+using Statement = std::variant<Print, Store, Array, ElementStore, std::unique_ptr<Branch>, std::unique_ptr<Cycle>>;
 using Block = std::vector<Statement>;
 
 enum class Relation { less, less_equal, greater, greater_equal, equal, not_equal };

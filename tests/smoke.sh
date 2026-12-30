@@ -139,6 +139,60 @@ expect_failure cycle-unreachable 1 "undeclared variable 'missing'"
 printf 'cycle[1] {}\n' > "$test_dir/cycle-syntax.frm"
 expect_failure cycle-syntax 1 'syntax error'
 
+cat > "$test_dir/arrays.frm" <<'FRAME'
+slot[a :: [5, -2, -9223372036854775808]]
+slot[b :: [1]]
+slot[empty :: []]
+print[size[empty]]
+print[size[a]]
+print[at[a :: at[b :: 0]]]
+change[at[a :: size[b] + 1] :: at[a :: 0] + at[a :: 1]]
+print[at[a :: 2]]
+slot[i :: 0]
+cycle[i < 2] {
+    slot[a :: [at[a :: 0]]]
+    print[at[a :: 0]]
+    change[at[a :: 0] :: 99]
+    change[i :: i + 1]
+}
+print[at[a :: 0]]
+choose[0 == 1] { print[at[empty :: 0]] }
+print[-9223372036854775808]
+FRAME
+printf '%s\n' 0 3 -2 3 5 5 5 -9223372036854775808 > "$test_dir/expected"
+compile_and_run "$test_dir/arrays.frm" "$test_dir/expected"
+
+expect_bounds_failure() {
+    ./build/framec "$test_dir/$1.frm" --emit-llvm -o "$test_dir/program.ll"
+    "$clang" -O2 -Wno-override-module -x ir "$test_dir/program.ll" -o "$test_dir/program"
+    status=0
+    "$test_dir/program" > "$test_dir/stdout" 2> "$test_dir/stderr" || status=$?
+    test "$status" -eq 1
+    test ! -s "$test_dir/stdout"
+    grep -Fx "FRAME runtime error at line $2: array index $3 out of bounds (length $4)" \
+        "$test_dir/stderr" >/dev/null
+}
+
+printf 'slot[a :: [1]]\nprint[at[a :: -1]]\nprint[999]\n' > "$test_dir/negative-index.frm"
+expect_bounds_failure negative-index 2 -1 1
+printf 'slot[a :: [1]]\nslot[i :: size[a]]\nchange[at[a :: i] :: 7]\nprint[999]\n' > "$test_dir/past-end.frm"
+expect_bounds_failure past-end 3 1 1
+printf 'slot[a :: []]\nprint[at[a :: 0]]\n' > "$test_dir/empty-index.frm"
+expect_bounds_failure empty-index 2 0 0
+
+printf 'slot[a :: [1]]\nprint[a]\n' > "$test_dir/array-as-int.frm"
+expect_failure array-as-int 2 "expected an integer, got array 'a'"
+printf 'slot[a :: [1]]\nchange[a :: 7]\n' > "$test_dir/whole-array-write.frm"
+expect_failure whole-array-write 2 "expected an integer, got array 'a'"
+printf 'slot[x :: 1]\nprint[size[x]]\n' > "$test_dir/scalar-size.frm"
+expect_failure scalar-size 2 "expected an array, got scalar 'x'"
+printf 'slot[x :: 1]\nprint[at[x :: 0]]\n' > "$test_dir/scalar-index.frm"
+expect_failure scalar-index 2 "expected an array, got scalar 'x'"
+printf 'slot[a :: [1]]\nslot[a :: 0]\n' > "$test_dir/duplicate-array.frm"
+expect_failure duplicate-array 2 "duplicate variable 'a'"
+printf 'print[-9223372036854775809]\n' > "$test_dir/negative-range.frm"
+expect_failure negative-range 1 'out of range'
+
 cp examples/hello.frm "$test_dir/same.frm"
 if ./build/framec "$test_dir/same.frm" --emit-llvm -o "$test_dir/same.frm" 2> "$test_dir/stderr"; then
     printf 'Expected compiler to protect the source file\n' >&2

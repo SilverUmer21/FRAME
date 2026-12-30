@@ -27,6 +27,9 @@
 %token PRINT "print"
 %token SLOT "slot"
 %token CHANGE "change"
+%token AT "at"
+%token SIZE "size"
+%token COMMA ","
 %token SEPARATOR "::"
 %token <std::string> NAME "name"
 %token LBRACKET "["
@@ -50,6 +53,8 @@
 %type <frame::Relation> relation
 %type <frame::Operand> operand
 %type <frame::Sum> expression
+%type <frame::Index> indexed
+%type <std::vector<frame::Sum>> array_values array_elements
 %start input
 
 %%
@@ -63,6 +68,10 @@ statement:
     PRINT LBRACKET expression RBRACKET { $$ = frame::Print{std::move($3), @1.begin.line}; }
   | SLOT LBRACKET NAME SEPARATOR expression RBRACKET
       { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, true}; }
+  | SLOT LBRACKET NAME SEPARATOR LBRACKET array_values RBRACKET RBRACKET
+      { $$ = frame::Array{std::move($3), std::move($6), @3.begin.line}; }
+  | CHANGE LBRACKET indexed SEPARATOR expression RBRACKET
+      { $$ = frame::ElementStore{std::move($3), std::move($5)}; }
   | CHANGE LBRACKET NAME SEPARATOR expression RBRACKET
       { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, false}; }
   | CHOOSE LBRACKET comparison RBRACKET block optional_else
@@ -109,6 +118,23 @@ expression:
 operand:
     INTEGER { $$ = $1; }
   | NAME { $$ = std::move($1); }
+  | indexed { $$ = std::move($1); }
+  | SIZE LBRACKET NAME RBRACKET { $$ = frame::Size{std::move($3), @1.begin.line}; }
+;
+
+indexed:
+    AT LBRACKET NAME SEPARATOR expression RBRACKET
+      { $$ = frame::Index{std::move($3), std::make_unique<frame::Sum>(std::move($5)), @1.begin.line}; }
+;
+
+array_values:
+    %empty { $$ = std::vector<frame::Sum>{}; }
+  | array_elements { $$ = std::move($1); }
+;
+
+array_elements:
+    expression { $$.push_back(std::move($1)); }
+  | array_elements COMMA expression { $$ = std::move($1); $$.push_back(std::move($3)); }
 ;
 
 %%
