@@ -9,7 +9,8 @@ FRAME is a small compiled language designed to record and replay writes to selec
 | Branches | Signed comparisons and scoped `choose` / `otherwise` blocks. | Tests cover both outcomes, assignment after a join, and block-local names. |
 | Loops (implemented) | Conditional `cycle` blocks with signed comparisons and block scope. | Native tests cover zero iterations, rechecking the condition after assignments, nested control flow, and block-local names. |
 | Native CI | Build and test FRAME on Ubuntu in GitHub Actions. | Pushes and pull requests targeting `main` run the native demo and smoke tests from a clean checkout. |
-| Arrays | Fixed-length integer arrays, indexing, bounds checks, and short-circuit conditions. | An invalid index produces a runtime diagnostic. A false left operand of `&&` prevents evaluation of the right operand. |
+| Arrays (implemented) | Fixed-length integer arrays, indexed reads and writes, length, and bounds checks. | Native tests cover reads, writes, scope, and invalid indices. |
+| Short-circuit conditions | Evaluate the right comparison only when the left side of `&&` is true. | A false left operand prevents an invalid array read on the right. |
 | Functions | Typed parameters, calls, and returns. Arrays are passed by reference. | A write through an array parameter changes the caller's array. |
 | Observation and replay | An initial snapshot and ordered write records for each observed array. | Replay reproduces the recorded states without rerunning the program or mutating the array. Failed writes are not recorded. |
 | Sorting examples | Insertion Sort, then Merge Sort with recursion and temporary arrays. | Both examples sort the same fixtures correctly. Their replay ends at the sorted state, including for duplicate and negative values. |
