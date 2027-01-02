@@ -215,6 +215,19 @@ expect_bounds_failure cycle-rhs 2 0 0
 printf 'choose[0 == 1 && missing == 1] {}\n' > "$test_dir/guard-undeclared.frm"
 expect_failure guard-undeclared 1 "undeclared variable 'missing'"
 
+printf '%s\n' -2 1 4 4 5 > "$test_dir/expected"
+compile_and_run examples/insertion-sort.frm "$test_dir/expected"
+for input in '[]' '[7]' '[3, 2, 1]' '[-2, -2, 0]'; do
+    sed "1c\\slot[data :: $input]" examples/insertion-sort.frm > "$test_dir/sort.frm"
+    case "$input" in
+        '[]') : > "$test_dir/expected" ;;
+        '[7]') printf '%s\n' 7 > "$test_dir/expected" ;;
+        '[3, 2, 1]') printf '%s\n' 1 2 3 > "$test_dir/expected" ;;
+        '[-2, -2, 0]') printf '%s\n' -2 -2 0 > "$test_dir/expected" ;;
+    esac
+    compile_and_run "$test_dir/sort.frm" "$test_dir/expected"
+done
+
 cp examples/hello.frm "$test_dir/same.frm"
 if ./build/framec "$test_dir/same.frm" --emit-llvm -o "$test_dir/same.frm" 2> "$test_dir/stderr"; then
     printf 'Expected compiler to protect the source file\n' >&2

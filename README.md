@@ -10,9 +10,13 @@ The compiler supports `print`, 64-bit integer addition, variables, branches, con
 
 `cycle[left < right] { ... }` checks its condition before every iteration. The body may run zero times. Body-local declarations are initialized each time the body runs, and changes to outer variables are visible to the next condition and after the loop.
 
-Flex scans the source, Bison builds the syntax tree, and FRAME emits LLVM IR. Clang links the IR into a native executable. Functions, short-circuit conditions, tracing, Insertion Sort, and Merge Sort are not implemented yet.
+Flex scans the source, Bison builds the syntax tree, and FRAME emits LLVM IR. Clang links the IR into a native executable. Functions, tracing and Merge Sort are not implemented yet.
 
 ![FRAME compilation pipeline: Flex tokenizes the print example, Bison builds the syntax tree, FRAME emits LLVM IR, and Clang links the executable that prints 5.](docs/assets/native-demo.svg)
+
+Conditions in `choose` and `cycle` can join comparisons with `&&`. Comparisons evaluate left to right; a false comparison skips the rest at runtime. The compiler still checks names and types in every comparison. For example, `j >= 0 && at[data :: j] > key` skips the array read when `j` is negative.
+
+[Insertion Sort](examples/insertion-sort.frm) uses that guard when shifting elements. Run it with the commands below, substituting the example and output filenames. It prints `-2`, `1`, `4`, `4`, and `5` on separate lines. The smoke suite also checks empty, singleton, descending, and already sorted arrays. It does not record or replay writes yet.
 
 ## Build and run
 
