@@ -237,13 +237,24 @@ private:
         return result;
     }
 
+    void emit_condition(const std::vector<frame::Comparison>& comparisons,
+                        const std::string& yes, const std::string& no,
+                        const std::string& prefix) {
+        for (std::size_t i = 0; i < comparisons.size(); ++i) {
+            const auto result = compare(comparisons[i]);
+            const bool last = i + 1 == comparisons.size();
+            const auto next = last ? yes : prefix + std::to_string(i);
+            body_ << "  br i1 " << result << ", label %" << next << ", label %" << no << '\n';
+            if (!last) body_ << next << ":\n";
+        }
+    }
+
     void emit_branch(const frame::Branch& node) {
-        const auto result = compare(node.condition);
         const auto id = std::to_string(branch_id_++);
         const auto yes = "choose.then." + id;
         const auto no = "choose.else." + id;
         const auto join = "choose.end." + id;
-        body_ << "  br i1 " << result << ", label %" << yes << ", label %" << no << '\n';
+        emit_condition(node.condition, yes, no, "choose.and." + id + ".");
         body_ << yes << ":\n";
         emit_block(node.then_body);
         body_ << "  br label %" << join << '\n' << no << ":\n";
@@ -257,9 +268,8 @@ private:
         const auto loop = "cycle.body." + id;
         const auto end = "cycle.end." + id;
         body_ << "  br label %" << condition << '\n' << condition << ":\n";
-        const auto result = compare(node.condition);
-        body_ << "  br i1 " << result << ", label %" << loop << ", label %" << end << '\n'
-              << loop << ":\n";
+        emit_condition(node.condition, loop, end, "cycle.and." + id + ".");
+        body_ << loop << ":\n";
         emit_block(node.body);
         body_ << "  br label %" << condition << '\n' << end << ":\n";
     }

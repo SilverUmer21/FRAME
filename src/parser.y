@@ -47,6 +47,8 @@
 %token GE ">="
 %token EQ "=="
 %token NE "!="
+%token AND "&&"
+%type <std::vector<frame::Comparison>> condition
 %type <frame::Statement> statement
 %type <frame::Block> block statements optional_else
 %type <frame::Comparison> comparison
@@ -74,10 +76,10 @@ statement:
       { $$ = frame::ElementStore{std::move($3), std::move($5)}; }
   | CHANGE LBRACKET NAME SEPARATOR expression RBRACKET
       { $$ = frame::Store{std::move($3), std::move($5), @3.begin.line, false}; }
-  | CHOOSE LBRACKET comparison RBRACKET block optional_else
+  | CHOOSE LBRACKET condition RBRACKET block optional_else
       { $$ = std::make_unique<frame::Branch>(
           frame::Branch{std::move($3), std::move($5), std::move($6)}); }
-  | CYCLE LBRACKET comparison RBRACKET block
+  | CYCLE LBRACKET condition RBRACKET block
       { $$ = std::make_unique<frame::Cycle>(
           frame::Cycle{std::move($3), std::move($5)}); }
 ;
@@ -94,6 +96,11 @@ statements:
 optional_else:
     %empty { $$ = frame::Block{}; }
   | OTHERWISE block { $$ = std::move($2); }
+;
+
+condition:
+    comparison { $$.push_back(std::move($1)); }
+  | condition AND comparison { $$ = std::move($1); $$.push_back(std::move($3)); }
 ;
 
 comparison:

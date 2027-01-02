@@ -193,6 +193,28 @@ expect_failure duplicate-array 2 "duplicate variable 'a'"
 printf 'print[-9223372036854775809]\n' > "$test_dir/negative-range.frm"
 expect_failure negative-range 1 'out of range'
 
+cat > "$test_dir/guards.frm" <<'FRAME'
+slot[empty :: []]
+slot[a :: [2]]
+slot[i :: 0]
+choose[0 == 1 && at[empty :: 0] == 1] { print[999] } otherwise { print[1] }
+choose[1 == 1 && 0 == 1 && at[empty :: 0] == 1] { print[999] } otherwise { print[2] }
+choose[1 == 1 && at[a :: 0] == 2 && 3 == 3] { print[3] }
+cycle[i < size[a] && at[a :: i] == 2] {
+    print[4]
+    change[i :: i + 1]
+}
+cycle[0 == 1 && at[empty :: 0] == 1] { print[999] }
+FRAME
+printf '%s\n' 1 2 3 4 > "$test_dir/expected"
+compile_and_run "$test_dir/guards.frm" "$test_dir/expected"
+printf 'slot[a :: []]\nchoose[1 == 1 && at[a :: 0] == 1] {}\n' > "$test_dir/choose-rhs.frm"
+expect_bounds_failure choose-rhs 2 0 0
+printf 'slot[a :: []]\ncycle[1 == 1 && at[a :: 0] == 1] {}\n' > "$test_dir/cycle-rhs.frm"
+expect_bounds_failure cycle-rhs 2 0 0
+printf 'choose[0 == 1 && missing == 1] {}\n' > "$test_dir/guard-undeclared.frm"
+expect_failure guard-undeclared 1 "undeclared variable 'missing'"
+
 cp examples/hello.frm "$test_dir/same.frm"
 if ./build/framec "$test_dir/same.frm" --emit-llvm -o "$test_dir/same.frm" 2> "$test_dir/stderr"; then
     printf 'Expected compiler to protect the source file\n' >&2

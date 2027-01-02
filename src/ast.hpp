@@ -63,13 +63,13 @@ struct Comparison {
 };
 
 struct Branch {
-    Comparison condition;
+    std::vector<Comparison> condition;
     Block then_body;
     Block else_body;
 };
 
 struct Cycle {
-    Comparison condition;
+    std::vector<Comparison> condition;
     Block body;
 };
 
